@@ -57,3 +57,17 @@ data class EmergencyMessage(
     val location: GeoPoint? = null,
     val timestampMillis: Long = System.currentTimeMillis()
 )
+
+/** Mesaj günlüğündeki kaydın yönü (C). */
+enum class MessageDirection { INCOMING, OUTGOING }
+
+/**
+ * Mesaj günlüğündeki tek kayıt (C). id = 0 ise henüz kaydedilmemiştir.
+ * handled: Kullanıcı bu yardım çağrısıyla ilgilendiğini işaretledi mi (güncelleme işlemi bunun için).
+ */
+data class MessageLogEntry(
+    val id: Long = 0,
+    val direction: MessageDirection,
+    val message: EmergencyMessage,
+    val handled: Boolean = false
+)
