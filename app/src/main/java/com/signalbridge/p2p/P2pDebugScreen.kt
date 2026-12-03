@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.signalbridge.core.contracts.EmergencyMessage
 import com.signalbridge.core.contracts.EmergencyStatus
 import com.signalbridge.core.contracts.MessageDirection
 import com.signalbridge.core.contracts.MessageLogEntry
@@ -38,7 +37,6 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -93,11 +91,11 @@ fun P2pDebugScreen(modifier: Modifier = Modifier) {
             }
         } else {
             Row {
-                Button(onClick = { P2pHub.send(testMessage(EmergencyStatus.NEED_HELP)) }) {
+                Button(onClick = { scope.launch { P2pHub.sendStatus(EmergencyStatus.NEED_HELP) } }) {
                     Text("Yardım lazım")
                 }
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { P2pHub.send(testMessage(EmergencyStatus.SAFE)) }) {
+                Button(onClick = { scope.launch { P2pHub.sendStatus(EmergencyStatus.SAFE) } }) {
                     Text("Güvendeyim")
                 }
             }
@@ -133,6 +131,12 @@ private fun LogRow(entry: MessageLogEntry, onToggleHandled: () -> Unit, onDelete
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Text("$time · $direction · ${message.senderName}: $status")
         message.medicalSummary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        message.location?.let {
+            Text(
+                String.format(Locale.US, "Konum: %.5f, %.5f", it.latitude, it.longitude),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         Row {
             TextButton(onClick = onToggleHandled) {
                 Text(if (entry.handled) "İlgilenildi ✓" else "İlgilenildi olarak işaretle")
@@ -143,9 +147,4 @@ private fun LogRow(entry: MessageLogEntry, onToggleHandled: () -> Unit, onDelete
     }
 }
 
-private fun testMessage(status: EmergencyStatus) = EmergencyMessage(
-    id = UUID.randomUUID().toString(),
-    senderName = android.os.Build.MODEL,
-    status = status,
-    medicalSummary = "Test, Kan: A Rh+"
-)
+
