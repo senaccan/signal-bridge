@@ -9,6 +9,7 @@ import com.signalbridge.core.fake.FakeKitRepository
 import com.signalbridge.core.fake.FakeLocationProvider
 import com.signalbridge.core.fake.FakeMedicalCardRepository
 import com.signalbridge.core.fake.FakePeerMessenger
+import com.signalbridge.p2p.NearbyPeerMessenger
 
 /**
  * Bağımlılık kutusu: hangi arayüzün sahte, hangisinin gerçek uygulamayı kullandığı yalnızca burada seçilir.
@@ -23,7 +24,7 @@ object AppContainer {
     // ---- Geçiş bayrakları: false = sahte, true = gerçek ----
     private const val USE_REAL_MEDICAL = false   // A
     private const val USE_REAL_KIT = false       // B
-    private const val USE_REAL_P2P = false       // C
+    private const val USE_REAL_P2P = true       // C
     private const val USE_REAL_LOCATION = false  // D
 
     private lateinit var appContext: Context
@@ -44,7 +45,7 @@ object AppContainer {
     }
 
     val peerMessenger: PeerMessenger by lazy {
-        if (USE_REAL_P2P) TODO("C: NearbyPeerMessenger(appContext, medicalCardRepository, locationProvider)")
+        if (USE_REAL_P2P) NearbyPeerMessenger(appContext)
         else FakePeerMessenger()
     }
 

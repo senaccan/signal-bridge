@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import com.signalbridge.core.di.AppContainer
+import com.signalbridge.p2p.P2pDebugScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,7 +29,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             SignalBridgeTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    TestScreen(Modifier.padding(innerPadding))
+                    P2pDebugScreen(Modifier.padding(innerPadding))
                 }
             }
         }
