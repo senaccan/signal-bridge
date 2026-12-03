@@ -57,3 +57,20 @@ data class EmergencyMessage(
     val location: GeoPoint? = null,
     val timestampMillis: Long = System.currentTimeMillis()
 )
+
+/** Mesaj günlüğündeki kaydın yönü (C). */
+enum class MessageDirection { INCOMING, OUTGOING }
+
+/**
+ * Mesaj günlüğündeki tek kayıt (C).
+ * Kimlik mesajın kendi UUID'sidir (A'nın message_logs tablosundaki birincil anahtar):
+ * aynı mesaj ikinci kez gelirse günlükte yeni kayıt açılmaz.
+ * handled: Kullanıcı bu yardım çağrısıyla ilgilendiğini işaretledi mi (güncelleme işlemi bunun için).
+ */
+data class MessageLogEntry(
+    val direction: MessageDirection,
+    val message: EmergencyMessage,
+    val handled: Boolean = false
+) {
+    val id: String get() = message.id
+}

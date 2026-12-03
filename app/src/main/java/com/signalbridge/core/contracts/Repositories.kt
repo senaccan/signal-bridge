@@ -38,3 +38,12 @@ interface PeerMessenger {
     /** Başka telefonlardan gelen mesajlar. */
     val incoming: Flow<EmergencyMessage>
 }
+
+/** Gelen ve giden P2P mesajlarının günlüğü (C). getAll() en yeni kayıt başta olacak şekilde sıralar. */
+interface MessageLogRepository {
+    fun getAll(): Flow<List<MessageLogEntry>>
+    suspend fun add(entry: MessageLogEntry)
+    suspend fun update(entry: MessageLogEntry)
+    suspend fun delete(entry: MessageLogEntry)
+    suspend fun clear()
+}

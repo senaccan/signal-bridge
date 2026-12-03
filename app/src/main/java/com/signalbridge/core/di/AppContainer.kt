@@ -4,12 +4,16 @@ import android.content.Context
 import com.signalbridge.core.contracts.KitRepository
 import com.signalbridge.core.contracts.LocationProvider
 import com.signalbridge.core.contracts.MedicalCardRepository
+import com.signalbridge.core.contracts.MessageLogRepository
 import com.signalbridge.core.contracts.PeerMessenger
 import com.signalbridge.core.fake.FakeKitRepository
 import com.signalbridge.core.fake.FakeLocationProvider
 import com.signalbridge.core.fake.FakeMedicalCardRepository
+import com.signalbridge.core.fake.FakeMessageLogRepository
 import com.signalbridge.core.fake.FakePeerMessenger
 import com.signalbridge.medical.data.RoomMedicalCardRepository
+import com.signalbridge.p2p.NearbyPeerMessenger
+import com.signalbridge.p2p.data.RoomMessageLogRepository
 
 /**
  * Bağımlılık kutusu: hangi arayüzün sahte, hangisinin gerçek uygulamayı kullandığı yalnızca burada seçilir.
@@ -22,10 +26,11 @@ import com.signalbridge.medical.data.RoomMedicalCardRepository
 object AppContainer {
 
     // ---- Geçiş bayrakları: false = sahte, true = gerçek ----
-    private const val USE_REAL_MEDICAL = true    // A
-    private const val USE_REAL_KIT = false       // B
-    private const val USE_REAL_P2P = false       // C
-    private const val USE_REAL_LOCATION = false  // D
+    private const val USE_REAL_MEDICAL = true       // A
+    private const val USE_REAL_KIT = false          // B
+    private const val USE_REAL_P2P = true           // C: emülatörde sahte mesaj testi için false yap
+    private const val USE_REAL_LOCATION = false     // D
+    private const val USE_REAL_MESSAGE_LOG = true   // C: A'nın AppDatabase'indeki message_logs tablosu
 
     private lateinit var appContext: Context
 
@@ -45,12 +50,17 @@ object AppContainer {
     }
 
     val peerMessenger: PeerMessenger by lazy {
-        if (USE_REAL_P2P) TODO("C: NearbyPeerMessenger(appContext, medicalCardRepository, locationProvider)")
+        if (USE_REAL_P2P) NearbyPeerMessenger(appContext)
         else FakePeerMessenger()
     }
 
     val locationProvider: LocationProvider by lazy {
         if (USE_REAL_LOCATION) TODO("D: FusedLocationProvider(appContext)")
         else FakeLocationProvider()
+    }
+
+    val messageLogRepository: MessageLogRepository by lazy {
+        if (USE_REAL_MESSAGE_LOG) RoomMessageLogRepository(appContext)
+        else FakeMessageLogRepository()
     }
 }
