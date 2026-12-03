@@ -62,12 +62,15 @@ data class EmergencyMessage(
 enum class MessageDirection { INCOMING, OUTGOING }
 
 /**
- * Mesaj günlüğündeki tek kayıt (C). id = 0 ise henüz kaydedilmemiştir.
+ * Mesaj günlüğündeki tek kayıt (C).
+ * Kimlik mesajın kendi UUID'sidir (A'nın message_logs tablosundaki birincil anahtar):
+ * aynı mesaj ikinci kez gelirse günlükte yeni kayıt açılmaz.
  * handled: Kullanıcı bu yardım çağrısıyla ilgilendiğini işaretledi mi (güncelleme işlemi bunun için).
  */
 data class MessageLogEntry(
-    val id: Long = 0,
     val direction: MessageDirection,
     val message: EmergencyMessage,
     val handled: Boolean = false
-)
+) {
+    val id: String get() = message.id
+}

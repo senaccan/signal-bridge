@@ -11,7 +11,9 @@ import com.signalbridge.core.fake.FakeLocationProvider
 import com.signalbridge.core.fake.FakeMedicalCardRepository
 import com.signalbridge.core.fake.FakeMessageLogRepository
 import com.signalbridge.core.fake.FakePeerMessenger
+import com.signalbridge.medical.data.RoomMedicalCardRepository
 import com.signalbridge.p2p.NearbyPeerMessenger
+import com.signalbridge.p2p.data.RoomMessageLogRepository
 
 /**
  * Bağımlılık kutusu: hangi arayüzün sahte, hangisinin gerçek uygulamayı kullandığı yalnızca burada seçilir.
@@ -24,11 +26,11 @@ import com.signalbridge.p2p.NearbyPeerMessenger
 object AppContainer {
 
     // ---- Geçiş bayrakları: false = sahte, true = gerçek ----
-    private const val USE_REAL_MEDICAL = false      // A
+    private const val USE_REAL_MEDICAL = true       // A
     private const val USE_REAL_KIT = false          // B
-    private const val USE_REAL_P2P = true           // C
+    private const val USE_REAL_P2P = true           // C: emülatörde sahte mesaj testi için false yap
     private const val USE_REAL_LOCATION = false     // D
-    private const val USE_REAL_MESSAGE_LOG = false  // C: A'nın AppDatabase'i hazır olunca Room'a geçilecek
+    private const val USE_REAL_MESSAGE_LOG = true   // C: A'nın AppDatabase'indeki message_logs tablosu
 
     private lateinit var appContext: Context
 
@@ -38,7 +40,7 @@ object AppContainer {
     }
 
     val medicalCardRepository: MedicalCardRepository by lazy {
-        if (USE_REAL_MEDICAL) TODO("A: RoomMedicalCardRepository(appContext)")
+        if (USE_REAL_MEDICAL) RoomMedicalCardRepository(appContext)
         else FakeMedicalCardRepository()
     }
 
@@ -58,7 +60,7 @@ object AppContainer {
     }
 
     val messageLogRepository: MessageLogRepository by lazy {
-        if (USE_REAL_MESSAGE_LOG) TODO("C: RoomMessageLogRepository(appContext)")
+        if (USE_REAL_MESSAGE_LOG) RoomMessageLogRepository(appContext)
         else FakeMessageLogRepository()
     }
 }
