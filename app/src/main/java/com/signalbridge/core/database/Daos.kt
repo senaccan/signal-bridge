@@ -71,6 +71,9 @@ interface MessageLogDao {
     @Upsert
     suspend fun upsert(message: MessageLogEntity)
 
+    @Query("UPDATE message_logs SET handled = :handled WHERE id = :id")
+    suspend fun setHandled(id: String, handled: Boolean)
+
     @Delete
     suspend fun delete(message: MessageLogEntity)
 

@@ -15,7 +15,7 @@
   1. `medical_card` (`MedicalCardEntity`): Tekil kullanıcı tıbbi kimlik kartı (`id = 1`, ad soyad, kan grubu, alerjiler, kronik ilaçlar, acil not, güncelleme zamanı).
   2. `emergency_contacts` (`EmergencyContactEntity`): Acil durum kişileri (ad soyad, telefon, yakınlık, birincil kişi bayrağı).
   3. `kit_items` (`KitItemEntity`): Afet çantası envanter kalemleri (ad, kategori, miktar, birim, son kullanma tarihi).
-  4. `message_logs` (`MessageLogEntity`): P2P acil mesaj günlüğü (UUID kimlik, gönderen, durum, tıbbi özet, enlem/boylam/doğruluk, zaman damgası, gelen/giden yönü).
+  4. `message_logs` (`MessageLogEntity`): P2P acil mesaj günlüğü (UUID kimlik, gönderen, durum, tıbbi özet, enlem/boylam/doğruluk, zaman damgası, gelen/giden yönü, ilgilenildi `handled` bayrağı).
   5. `sos_events` (`SosEventEntity`): SOS aktivasyon kayıtları (zaman damgası, koordinat, süre, Mors/düdük durumu, not).
 * **Tip Dönüştürücüler (`DatabaseConverters`):** `List<String>` alanları virgül içeren metinlerde veri kaybı olmaması için kaçışlı `|` ayıracıyla (`\` escape) saklanır; `LocalDate` değerleri ISO-8601 (`YYYY-MM-DD`) formatında tutularak SQLite sıralamalarına uyumlu hale getirilmiştir.
 

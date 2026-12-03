@@ -12,6 +12,7 @@ import com.signalbridge.core.database.toDomain
 import com.signalbridge.core.database.toEntity
 import com.signalbridge.medical.qr.MedicalQrCodeGenerator
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -82,7 +83,13 @@ class MedicalModuleUnitTest {
             location = GeoPoint(39.9043, 41.2679, accuracyMeters = 12f, timestampMillis = 9999L),
             timestampMillis = 9999L
         )
-        assertEquals(msgWithLoc, msgWithLoc.toEntity(isIncoming = true).toDomain())
+        val entityDefault = msgWithLoc.toEntity(isIncoming = true)
+        assertFalse(entityDefault.handled)
+        assertEquals(msgWithLoc, entityDefault.toDomain())
+
+        val entityHandled = msgWithLoc.toEntity(isIncoming = true, handled = true)
+        assertTrue(entityHandled.handled)
+        assertEquals(msgWithLoc, entityHandled.toDomain())
 
         val msgWithoutLoc = msgWithLoc.copy(id = "msg-2", location = null)
         assertEquals(msgWithoutLoc, msgWithoutLoc.toEntity(isIncoming = false).toDomain())

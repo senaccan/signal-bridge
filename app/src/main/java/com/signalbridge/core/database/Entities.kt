@@ -65,7 +65,8 @@ data class MessageLogEntity(
     val longitude: Double? = null,
     val accuracyMeters: Float? = null,
     val timestampMillis: Long,
-    val isIncoming: Boolean = true
+    val isIncoming: Boolean = true,
+    val handled: Boolean = false
 )
 
 /** SOS aktivasyon geçmişi tablosu (D modülü). */
@@ -138,7 +139,10 @@ fun MessageLogEntity.toDomain(): EmergencyMessage = EmergencyMessage(
     timestampMillis = timestampMillis
 )
 
-fun EmergencyMessage.toEntity(isIncoming: Boolean = true): MessageLogEntity = MessageLogEntity(
+fun EmergencyMessage.toEntity(
+    isIncoming: Boolean = true,
+    handled: Boolean = false
+): MessageLogEntity = MessageLogEntity(
     id = id,
     senderName = senderName,
     status = status,
@@ -147,5 +151,6 @@ fun EmergencyMessage.toEntity(isIncoming: Boolean = true): MessageLogEntity = Me
     longitude = location?.longitude,
     accuracyMeters = location?.accuracyMeters,
     timestampMillis = timestampMillis,
-    isIncoming = isIncoming
+    isIncoming = isIncoming,
+    handled = handled
 )
