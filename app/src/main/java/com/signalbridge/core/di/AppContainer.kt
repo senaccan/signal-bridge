@@ -9,6 +9,7 @@ import com.signalbridge.core.fake.FakeKitRepository
 import com.signalbridge.core.fake.FakeLocationProvider
 import com.signalbridge.core.fake.FakeMedicalCardRepository
 import com.signalbridge.core.fake.FakePeerMessenger
+import com.signalbridge.medical.data.RoomMedicalCardRepository
 
 /**
  * Bağımlılık kutusu: hangi arayüzün sahte, hangisinin gerçek uygulamayı kullandığı yalnızca burada seçilir.
@@ -21,7 +22,7 @@ import com.signalbridge.core.fake.FakePeerMessenger
 object AppContainer {
 
     // ---- Geçiş bayrakları: false = sahte, true = gerçek ----
-    private const val USE_REAL_MEDICAL = false   // A
+    private const val USE_REAL_MEDICAL = true    // A
     private const val USE_REAL_KIT = false       // B
     private const val USE_REAL_P2P = false       // C
     private const val USE_REAL_LOCATION = false  // D
@@ -34,7 +35,7 @@ object AppContainer {
     }
 
     val medicalCardRepository: MedicalCardRepository by lazy {
-        if (USE_REAL_MEDICAL) TODO("A: RoomMedicalCardRepository(appContext)")
+        if (USE_REAL_MEDICAL) RoomMedicalCardRepository(appContext)
         else FakeMedicalCardRepository()
     }
 
