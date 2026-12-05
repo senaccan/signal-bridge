@@ -27,6 +27,7 @@
     * `ExpiryCheckWorker`, WorkManager ile günde bir kez çalışan periyodik görevdir (`enqueueUniquePeriodicWork`, `KEEP` politikası); uygulama her açıldığında kaydedilse de görev ikiye katlanmaz.
     * Görev veritabanından kalemleri okur, `ExpiryRules` ile SKT'sine 7 gün veya daha az kalan kalemleri bulur ve `ExpiryNotifier` ile bildirim gösterir (örn. "Su: 3 gün kaldı"). Bildirime dokunulunca uygulama açılır.
     * Android 13 ve üstünde bildirim izni yoksa bildirim sessizce atlanır.
+    * Demo ve test için çanta ekranında "SKT kontrolünü şimdi çalıştır" düğmesi bulunur; düğme gerekirse bildirim iznini ister ve kontrolü hemen tek seferlik çalıştırır (`ExpiryCheckWorker.checkNow`).
 * **Özgün Özellik — Hane Kişi Sayısına Göre Hazırlık Puanı ve Eksik Malzeme Analizi (`ReadinessCalculator`):**
     * Hane kişi sayısı (1–20) ekrandan ayarlanır ve kalıcı saklanır.
     * Her kategori için 3 günlük hedef kişi sayısına göre hesaplanır: su kişi başı 9 litre (günde 3 litre x 3 gün), gıda kişi başı 6 adet, ilaç/ilk yardım hane başı 2 adet, pil hane başı 4 adet, hijyen kişi başı 1 + hane başı 1 adet.
@@ -57,6 +58,7 @@
 | 04.12.2026 | *"Hazırlık puanı hesaplayıcısı, RoomKitRepository ve hane kişi sayısı ayarını yaz."* | `ReadinessCalculator`, `HouseholdSettings`, `RoomKitRepository` ve `ReadinessCalculatorTest` (doğrudan kullanıldı). | `AppContainer`'daki bayrağı kendim `true` yaptım. Dosyaları yanlış klasöre kopyaladığımı fark edip düzelttim. Build ve 11 testin geçtiğini doğruladım. |
 | 04.12.2026 | *"SKT'ye 7 gün kala bildirim gönderen WorkManager görevini yaz."* | `ExpiryRules`, `ExpiryNotifier`, `ExpiryCheckWorker`, WorkManager bağımlılığı ve `ExpiryRulesTest` (doğrudan kullanıldı). | Bağımlılığı Gradle dosyalarına kendim ekledim; WorkManager sürümünü güncel kararlı sürümle eşleştirdim. 7 testin geçtiğini doğruladım. |
 | 05.12.2026 | *"Afet çantası ekranını, ViewModel'ini ve kalem ekleme penceresini yaz."* | `KitViewModel`, `KitScreen`, `KitEditorDialog` (doğrudan kullanıldı). | Geçici bir sekme açıp emülatörde ekleme, güncelleme, silme (onaylı), kişi sayısına göre puan ve kalıcılığı denedim. Emülatör takılması sorununu Cold Boot ile çözdüm. SKT bildirimini emülatörde tetikleyip gördüm. |
+| 05.12.2026 | *"Sunumda bildirimi hemen göstermek için bir düğme ekle."* | `KitScreen` içine "SKT kontrolünü şimdi çalıştır" düğmesi ve bildirim izni isteme mantığı (doğrudan kullanıldı). | Eklemeleri `KitScreen.kt` içine kendim yaptım. `MainActivity`'deki geçici deneme satırını kaldırıp bildirimin yalnızca düğmeden geldiğini emülatörde doğruladım. |
 
 > **Not:** *Kendim yazdığım veya değiştirdiğim kısımları bu tabloya ve aşağıdaki listeye eklemeyi unutma.*
 
@@ -77,4 +79,4 @@
     1. Çanta ekranında puanın ve eksik malzemelerin boş çantada nasıl göründüğü gösterilir.
     2. 18 litre su, SKT'si 3 gün sonra olacak şekilde eklenir; puan ve eksik listesi güncellenir.
     3. Hane kişi sayısı değiştirilir; ihtiyaç ve puan anında değişir.
-    4. SKT kontrol görevi çalıştırılır ve "Su: 3 gün kaldı" bildirimi gösterilir. *(TODO: sunumda görevi hemen tetikleyecek yöntem eklenince burayı güncelle.)*
+    4. **"SKT kontrolünü şimdi çalıştır"** düğmesine basılır; "Su: 3 gün kaldı" bildirimi gösterilir. Telefonda bildirim izni verilmemişse düğme izni ister.
