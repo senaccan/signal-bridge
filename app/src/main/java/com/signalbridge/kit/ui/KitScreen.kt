@@ -1,5 +1,13 @@
 package com.signalbridge.kit.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import com.signalbridge.kit.work.ExpiryCheckWorker
+import com.signalbridge.kit.work.ExpiryNotifier
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +78,31 @@ fun KitScreen(modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val scope = rememberCoroutineScope()
+    val notifier = remember { ExpiryNotifier(context) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) ExpiryCheckWorker.checkNow(context)
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                if (granted) "SKT kontrolü çalıştırıldı" else "Bildirim izni verilmedi"
+            )
+        }
+    }
+
+    val runExpiryCheck: () -> Unit = {
+        if (notifier.hasNotificationPermission()) {
+            ExpiryCheckWorker.checkNow(context)
+            scope.launch { snackbarHostState.showSnackbar("SKT kontrolü çalıştırıldı") }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            scope.launch { snackbarHostState.showSnackbar("Bildirimler kapalı; ayarlardan açın") }
+        }
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.events.collect { message -> snackbarHostState.showSnackbar(message) }
     }
@@ -102,6 +135,12 @@ fun KitScreen(modifier: Modifier = Modifier) {
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Text("Kalem ekle", modifier = Modifier.padding(start = 4.dp))
                     }
+                }
+            }
+
+            item {
+                TextButton(onClick = runExpiryCheck) {
+                    Text("SKT kontrolünü şimdi çalıştır")
                 }
             }
 
