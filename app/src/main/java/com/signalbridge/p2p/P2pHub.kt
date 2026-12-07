@@ -4,13 +4,16 @@ import android.content.Context
 import android.os.Build
 import com.signalbridge.core.contracts.EmergencyMessage
 import com.signalbridge.core.contracts.EmergencyStatus
+import com.signalbridge.core.contracts.GeoPoint
 import com.signalbridge.core.contracts.MessageDirection
 import com.signalbridge.core.contracts.MessageLogEntry
 import com.signalbridge.core.di.AppContainer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -26,11 +29,19 @@ import java.util.UUID
  */
 object P2pHub {
 
+    /** Acil mesaj konumu en fazla bu kadar bekler. */
     private const val LOCATION_TIMEOUT_MILLIS = 3_000L
+
+    /** Yeni konum zamanında gelmezse bundan daha eski olmayan son konum kullanılır. */
+    private const val LOCATION_MAX_AGE_MILLIS = 15 * 60 * 1000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var listenJob: Job? = null
     private var notifier: EmergencyNotifier? = null
+
+    /** Başarıyla alınan son konum. GPS yavaş kaldığında mesaj konumsuz gitmesin diye saklanır. */
+    @Volatile
+    private var lastGoodLocation: GeoPoint? = null
 
     fun start(context: Context) {
         if (listenJob?.isActive == true) return
@@ -48,18 +59,26 @@ object P2pHub {
                 }
             }
         }
+
+        // Konumu önceden ısıt: ilk "Yardım lazım" mesajında GPS'i sıfırdan beklemek gerekmesin.
+        scope.launch { refreshLocation() }
     }
 
     /**
      * Kullanıcının durumunu gönderir. Mesaj, A'nın tıbbi kartından ve D'nin konumundan oluşturulur.
      * Tıbbi özet yalnızca "Yardım lazım" mesajına eklenir (gizlilik).
-     * Konum 3 saniyede gelmezse mesaj konumsuz gönderilir; acil mesaj GPS'i beklerken takılmaz.
+     *
+     * Konum: Yeni konum en fazla 3 saniye beklenir. Gelmezse son 15 dakika içinde alınmış konum kullanılır,
+     * o da yoksa mesaj konumsuz gider; acil mesaj GPS'i beklerken takılmaz.
+     * Konum isteği hub'ın kendi kapsamında (scope) çalıştığı için 3 saniye dolunca iptal edilmez;
+     * geç gelse bile bir sonraki mesaj için saklanır.
      */
     suspend fun sendStatus(status: EmergencyStatus) {
         val card = AppContainer.medicalCardRepository.getCard().first()
-        val location = withTimeoutOrNull(LOCATION_TIMEOUT_MILLIS) {
-            runCatching { AppContainer.locationProvider.lastKnown() }.getOrNull()
-        }
+
+        val pendingLocation = scope.async { refreshLocation() }
+        val location = withTimeoutOrNull(LOCATION_TIMEOUT_MILLIS) { pendingLocation.await() }
+            ?: recentCachedLocation()
 
         val message = EmergencyMessage(
             id = UUID.randomUUID().toString(),
@@ -70,6 +89,21 @@ object P2pHub {
         )
         send(message)
     }
+
+    private suspend fun refreshLocation(): GeoPoint? {
+        val fresh = try {
+            AppContainer.locationProvider.lastKnown()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        if (fresh != null) lastGoodLocation = fresh
+        return fresh
+    }
+
+    private fun recentCachedLocation(): GeoPoint? =
+        lastGoodLocation?.takeIf { System.currentTimeMillis() - it.timestampMillis <= LOCATION_MAX_AGE_MILLIS }
 
     private fun send(message: EmergencyMessage) {
         AppContainer.peerMessenger.broadcast(message)
