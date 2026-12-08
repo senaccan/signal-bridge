@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.signalbridge.core.contracts.EmergencyStatus
 import com.signalbridge.core.contracts.GeoPoint
 import com.signalbridge.core.contracts.MedicalCard
 import com.signalbridge.core.contracts.MessageLogEntry
 import com.signalbridge.core.database.SosEventEntity
 import com.signalbridge.core.di.AppContainer
+import com.signalbridge.p2p.P2pHub
 import com.signalbridge.sos.data.SosEventRepository
 import com.signalbridge.sos.hardware.MorseTorchController
 import com.signalbridge.sos.hardware.MorseTorchState
@@ -161,6 +163,10 @@ class SosViewModel(context: Context) : ViewModel() {
                 whistleEnabled = useWhistle,
                 timestampMillis = startedAt
             )
+        }
+
+        viewModelScope.launch {
+            runCatching { P2pHub.sendStatus(EmergencyStatus.NEED_HELP) }
         }
     }
 

@@ -37,6 +37,7 @@
   * `ScreenDimmerEffect` ve `EnkazDimOverlay`: Aktifken ekran parlaklığını `%1` (`0.01f`) seviyesine düşürür, `FLAG_KEEP_SCREEN_ON` ile sinyallerin kesilmesini önler ve OLED pil ömrünü koruyan tam siyah **"Enkaz / Pil Tasarrufu Modu"** katmanı açar; kapatılınca eski parlaklığı geri yükler.
 * **Ana Ekran Özeti / Dashboard (`sos/ui/SosViewModel.kt`, `sos/ui/SosDashboardScreen.kt`):**
   * Büyük dairesel **"SOS BAŞLAT / SOS DURDUR"** butonu, canlı süre sayacı, 3 sinyal seçim çipi (*Mors Flaş*, *3–4 kHz Düdük*, *Ekran Karart*) ile tüm modüllerin (`kitRepository.readinessScore()`, `messageLogRepository.getAll()`, `medicalCardRepository.getCard()`) özet kartlarını yalnızca `AppContainer` sözleşmeleri üzerinden sunar.
+  * Tek tuş SOS başlatıldığında `P2pHub.sendStatus(EmergencyStatus.NEED_HELP)` çağrısıyla yakındaki cihazlara otomatik P2P yardım çağrısı da gönderilir (P2P izni yoksa veya bağlı cihaz yoksa hata vermeden güvenle atlanır).
 
 ### Teknik Kararlar
 
@@ -68,6 +69,7 @@
 | 05.12.2026 | *"M1 Adım 3: `AudioTrack` ile 3–4 kHz enkaz düdüğü ve ekran karartma modunu ekle."* | `WhistlePcmGenerator.kt`, `WhistleAudioController.kt`, `ScreenDimmerEffect.kt` (`EnkazDimOverlay`), `WhistlePcmGeneratorTest.kt`. | Kulaklıkla 3.4–3.8 kHz düdük sesi ve tam siyah ekran karartma katmanı emülatörde doğrulandı. |
 | 05.12.2026 | *"M1 Adım 4: Room `SosEventDao` üzerinden SOS geçmişi CRUD ve testlerini ekle."* | `SosEventRepository.kt`, `SosHistorySection.kt` (not ekle/düzenle ve silme diyalogları) ve `SosEventRepositoryTest.kt`. | `Icons.AutoMirrored.Filled.VolumeOff` uyarısı düzeltildi; `compileDebugKotlin` sıfır uyarı ve `testDebugUnitTest` ile doğrulandı. |
 | 05.12.2026 | *"M1 Adım 5–6: `SosViewModel`, nihai `SosDashboardScreen` ve modül D raporunu tamamla."* | `SosViewModel.kt`, `SosDashboardScreen.kt` (Tek Tuş SOS + 3 çip + Dashboard + GPS + CRUD), `AppNavigation.kt` temizliği ve bu rapor dosyası. | `assembleDebug`, `testDebugUnitTest` ve sessiz emülatör ekran görüntüleriyle uçtan uca doğrulandı. |
+| 08.12.2026 | *"PR geri bildirimi: Tek tuş SOS başlatıldığında yakındaki telefonlara da otomatik P2P `NEED_HELP` gitsin."* | `SosViewModel.startSos()` içine `P2pHub.sendStatus(EmergencyStatus.NEED_HELP)` entegrasyonu ve rapor güncellemesi. | `assembleDebug` ve `testDebugUnitTest` ile derleme ve testlerin geçtiği doğrulandı. |
 
 ---
 
@@ -79,5 +81,5 @@
    * Donanım kaynaklarını (flaş, `AudioTrack`, ekran parlaklığı) `try/finally` ve `ViewModel.onCleared()` ile koruyup her SOS oturumunun zaman, GPS ve süre bilgisini Room `sos_events` tablosuna kaydettik.
 2. **Canlı Demo Akışı (1 dk):**
    1. **SOS** sekmesinde üstteki Dashboard kartlarından hazırlık puanı, son P2P mesajı ve tıbbi kimlik özeti gösterilir.
-   2. Büyük **"SOS BAŞLAT"** butonuna basılır; arka flaş `··· — — — ···` ritminde yanıp söner, 3.4–3.8 kHz düdük çalar ve **"Ekranı Şimdi Karart"** ile pil tasarrufu modu gösterilir.
+   2. Büyük **"SOS BAŞLAT"** butonuna basılır; tek tuşla aynı anda arka flaş `··· — — — ···` ritminde yanıp söner, 3.4–3.8 kHz düdük çalar, yakındaki telefonlara P2P "Yardım lazım" çağrısı gönderilir ve **"Ekranı Şimdi Karart"** ile pil tasarrufu modu gösterilir.
    3. **"SOS DURDUR"**a basılıp aşağı kaydırılarak yeni kaydın süre ve GPS koordinatıyla **SOS Geçmişi**'ne yazıldığı, **"Not Ekle"** ile güncellenip **"Sil"** ile silinebildiği (CRUD) gösterilir.
