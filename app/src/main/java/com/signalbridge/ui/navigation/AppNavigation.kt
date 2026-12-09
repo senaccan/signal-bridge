@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.signalbridge.core.contracts.KitCategory
 import com.signalbridge.core.contracts.KitItem
 import com.signalbridge.core.di.AppContainer
+import com.signalbridge.kit.ui.KitScreen
 import com.signalbridge.medical.ui.MedicalScreen
 import com.signalbridge.p2p.P2pDebugScreen
 import com.signalbridge.sos.ui.SosDashboardScreen
@@ -143,7 +144,7 @@ fun SignalBridgeRoot(openQrTrigger: Int = 0) {
                     modifier = Modifier.fillMaxSize(),
                     openQrTrigger = openQrTrigger
                 )
-                AppTab.KIT -> KitPlaceholderScreen()
+                AppTab.KIT -> KitScreen(modifier = Modifier.fillMaxSize())
                 AppTab.P2P -> P2pDebugScreen(
                     modifier = Modifier.fillMaxSize()
                 )
