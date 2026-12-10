@@ -51,7 +51,7 @@ import androidx.core.content.ContextCompat
  * D'nin AppNavigation.kt dosyasındaki alt menüden açılır.
  */
 @Composable
-fun P2pDebugScreen(modifier: Modifier = Modifier) {
+fun P2pScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val log = AppContainer.messageLogRepository
     val nearby = AppContainer.peerMessenger as? NearbyPeerMessenger   // Sahte uygulamada null olur
