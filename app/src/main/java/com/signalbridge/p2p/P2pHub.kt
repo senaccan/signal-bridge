@@ -17,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Collections
 import java.util.UUID
 
 /**
@@ -24,7 +25,8 @@ import java.util.UUID
  *
  * Görevleri:
  *  - P2P'yi bir kez başlatmak (ekran yeniden açılsa da ikinci kez başlatmaz)
- *  - Gelen her mesajı günlüğe yazmak, "Yardım lazım" ise bildirim göstermek
+ *  - Gelen her mesajı günlüğe yazmak, "Yardım lazım" ise bildirim göstermek (aynı mesaj bir kez)
+ *  - Uygulama ekranda mı arka planda mı, P2P'ye bildirmek (keşif kipi)
  *  - Giden mesajı tıbbi kart ve konumdan oluşturup göndermek ve günlüğe yazmak
  */
 object P2pHub {
@@ -38,6 +40,12 @@ object P2pHub {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var listenJob: Job? = null
     private var notifier: EmergencyNotifier? = null
+
+    /**
+     * Alınan mesajların kimlikleri. Gönderen telefon son 10 dakikanın mesajlarını yeniden bağlanan
+     * telefonlara tekrar gönderdiği için aynı mesaj iki kez gelebilir; ikinci kez bildirim gösterilmez.
+     */
+    private val seenMessageIds: MutableSet<String> = Collections.synchronizedSet(LinkedHashSet())
 
     /** Başarıyla alınan son konum. GPS yavaş kaldığında mesaj konumsuz gitmesin diye saklanır. */
     @Volatile
@@ -53,6 +61,7 @@ object P2pHub {
         messenger.start()
         listenJob = scope.launch {
             messenger.incoming.collect { message ->
+                if (!rememberSeen(message.id)) return@collect      // Daha önce alınmış mesaj
                 log.add(MessageLogEntry(direction = MessageDirection.INCOMING, message = message))
                 if (message.status == EmergencyStatus.NEED_HELP) {
                     notifier?.showHelpRequest(message)
@@ -88,6 +97,21 @@ object P2pHub {
             location = location
         )
         send(message)
+    }
+
+    /**
+     * Uygulama ekrana gelince true, ekrandan çıkınca false (MainActivity.onStart / onStop).
+     * Ekrandayken keşif sürekli açık; arka planda yalnızca yayın yapılır, böylece pil az harcanır.
+     */
+    fun setAppVisible(visible: Boolean) {
+        AppContainer.peerMessenger.setActiveMode(visible)
+    }
+
+    /** Mesaj ilk kez geliyorsa true döner. Bellek şişmesin diye en fazla 500 kimlik tutulur. */
+    private fun rememberSeen(id: String): Boolean = synchronized(seenMessageIds) {
+        if (!seenMessageIds.add(id)) return false
+        if (seenMessageIds.size > 500) seenMessageIds.remove(seenMessageIds.first())
+        true
     }
 
     private suspend fun refreshLocation(): GeoPoint? {
