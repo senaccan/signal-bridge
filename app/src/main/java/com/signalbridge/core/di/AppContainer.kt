@@ -1,5 +1,6 @@
 package com.signalbridge.core.di
 
+import com.signalbridge.kit.data.RoomKitRepository
 import android.content.Context
 import com.signalbridge.core.contracts.KitRepository
 import com.signalbridge.core.contracts.LocationProvider
@@ -28,7 +29,7 @@ object AppContainer {
 
     // ---- Geçiş bayrakları: false = sahte, true = gerçek ----
     private const val USE_REAL_MEDICAL = true       // A
-    private const val USE_REAL_KIT = false          // B
+    private const val USE_REAL_KIT = true          // B
     private const val USE_REAL_P2P = true           // C: emülatörde sahte mesaj testi için false yap
     private const val USE_REAL_LOCATION = true      // D
     private const val USE_REAL_MESSAGE_LOG = true   // C: A'nın AppDatabase'indeki message_logs tablosu
@@ -46,7 +47,7 @@ object AppContainer {
     }
 
     val kitRepository: KitRepository by lazy {
-        if (USE_REAL_KIT) TODO("B: RoomKitRepository(appContext)")
+        if (USE_REAL_KIT) RoomKitRepository(appContext)
         else FakeKitRepository()
     }
 

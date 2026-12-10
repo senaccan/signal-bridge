@@ -1,6 +1,7 @@
 package com.signalbridge
 
 import android.app.Application
+import com.signalbridge.kit.work.ExpiryCheckWorker
 import com.signalbridge.core.di.AppContainer
 import com.signalbridge.p2p.NearbyPermissions
 import com.signalbridge.p2p.P2pHub
@@ -18,6 +19,7 @@ class SignalBridgeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AppContainer.init(this)
+        ExpiryCheckWorker.schedule(this)
 
         if (NearbyPermissions.allGranted(this)) {
             P2pHub.start(this)
