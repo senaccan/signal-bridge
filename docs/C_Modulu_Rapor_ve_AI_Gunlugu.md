@@ -1,7 +1,7 @@
 # SinyalKöprüsü — Kişi C Rapor Bölümleri ve Yapay Zeka Günlüğü
 
 > Bu doküman, rapor birleştirme ve 24 Aralık sunum savunması için **Kişi C (Sena Can — M0 Sözleşme Altyapısı + Şebekesiz P2P Ağı Modülü)** tarafından hazırlanmıştır.
-> **Durum: TASLAK.** Gerçek cihaz test sonuçları ve B/D entegrasyonundan sonraki bilgiler `[DOLDURULACAK]` olarak işaretlidir.
+> **Durum: TASLAK.** A, B ve D modülleriyle entegrasyon tamamlandı (10.12.2026). Yalnızca gerçek cihaz test sonuçları `[DOLDURULACAK]` olarak işaretlidir.
 
 ---
 
@@ -31,6 +31,10 @@
   * Kullanıcı tek tuşla durumunu yakındaki bütün telefonlara bildirir.
   * Mesaj, A'nın tıbbi kartından ve D'nin konum sağlayıcısından otomatik oluşturulur.
   * Uygulama açıldığında P2P kendiliğinden başlar; kullanıcı hangi sekmede olursa olsun gelen yardım çağrıları alınır.
+  * D'nin SOS düğmesine basıldığında da aynı yardım çağrısı (`P2pHub.sendStatus(NEED_HELP)`) yakındaki telefonlara gönderilir: tek tuşla fener + düdük + P2P yardım çağrısı.
+* **Birim Testleri (`app/src/test/.../p2p/`):**
+  * `EmergencyMessageJsonTest`: Mesajın JSON'a çevrilip geri okunduğunda bilgi kaybetmediği, Türkçe karakterlerin bozulmadığı, "Güvendeyim" mesajında tıbbi bilgi olmadığı ve bozuk JSON'un istisna fırlattığı doğrulanır.
+  * `RoomMessageLogRepositoryTest`: Mesaj günlüğünün CRUD işlemleri, en yeni kaydın başta listelenmesi ve aynı mesajın iki kez kaydedilmemesi bellekte çalışan bir DAO ile doğrulanır.
 
 ### Teknik Kararlar
 
@@ -41,7 +45,8 @@
 | Yalnızca alfabetik olarak küçük adlı cihaz bağlantı isteği gönderiyor | İki telefon birbirini aynı anda bulup karşılıklı istek gönderirse istekler çakışır |
 | Cihaz adına rastgele 4 hane ekleniyor | Aynı model iki telefonun adı çakışmasın |
 | Tıbbi bilgi yalnızca "Yardım lazım" mesajında gönderiliyor | Gizlilik: "Güvendeyim" diyen birinin sağlık bilgisini etrafa yaymanın gereği yok |
-| Konum için en fazla 3 saniye bekleniyor | GPS geç yanıt verirse acil mesaj takılmasın; konum gelmezse mesaj konumsuz gider |
+| Konum için en fazla 3 saniye bekleniyor; gelmezse son 15 dakikadaki konum kullanılıyor | GPS geç yanıt verirse acil mesaj takılmasın. Konum isteği zaman aşımında iptal edilmiyor, geç gelirse bir sonraki mesaj için saklanıyor; hiç konum yoksa mesaj konumsuz gider |
+| P2P başlarken konum önceden alınıyor | İlk "Yardım lazım" mesajında GPS'i sıfırdan beklemek gerekmesin (D'nin gerçek GPS'i kapalı alanda birkaç saniye sürebiliyor) |
 | JSON için Android'in `org.json` kütüphanesi | Ek Gradle eklentisi gerektirmiyor; bozuk mesaj `runCatching` ile yakalanıp uygulama çökmüyor |
 | Mesaj kimliği UUID ve günlükte birincil anahtar | Aynı mesaj tekrar gelirse çift kayıt oluşmuyor |
 
@@ -50,14 +55,16 @@
 * Mesajlar yalnızca doğrudan bağlı telefonlara gider; bir telefonun mesajı başka bir telefon üzerinden aktarılmaz (çok atlamalı ağ, mesh yok).
 * Uygulama tamamen kapatılırsa (son uygulamalardan kaydırılırsa) mesaj alınmaz; ön plan hizmeti (foreground service) eklenmedi.
 * P2P izinleri ilk kez P2P sekmesinden verilir; izin verildikten sonraki açılışlarda P2P kendiliğinden başlar.
+* Bağlı cihaz yokken gönderilen mesaj da günlüğe "Giden" olarak yazılır; günlük, mesajın karşı tarafa ulaşıp ulaşmadığını göstermez.
 * Gerçek cihaz testleri: `[DOLDURULACAK — C_P2P_Test_Plani.md sonuçları, ulaşılan mesafe]`
 
 ---
 
 ## 3. Entegrasyon *(C)*
 
-* **A modülüyle entegrasyon (PR #1 → PR #2):** A'nın `message_logs` tablosu C'nin `MessageLogEntry` modeliyle uyumlu hale getirildi (kimlik UUID'ye çevrildi; A tabloya `handled` sütununu ve `setHandled` sorgusunu ekledi). `MainActivity`, `AppContainer` ve `AndroidManifest` birleştirme çakışmaları çözüldü. A'nın QR kart bildirimi mantığı korunarak geçici iki sekmeli menü (Tıbbi Kart / P2P) eklendi.
-* **B ve D modülleriyle entegrasyon:** `[DOLDURULACAK]`
+* **A modülüyle entegrasyon (PR #1 → PR #2):** A'nın `message_logs` tablosu C'nin `MessageLogEntry` modeliyle uyumlu hale getirildi (kimlik UUID'ye çevrildi; A tabloya `handled` sütununu ve `setHandled` sorgusunu ekledi). `MainActivity`, `AppContainer` ve `AndroidManifest` birleştirme çakışmaları çözüldü; A'nın QR kart bildirimi mantığı korundu.
+* **D modülüyle entegrasyon (PR #4, #5):** D'nin `FusedLocationProvider` sınıfı `LocationProvider` sözleşmesini uyguladığı için P2P mesajları C'nin kodu değişmeden gerçek GPS konumuyla gönderilmeye başladı. D'nin kodu incelenirken gerçek GPS'in 3 saniyelik zaman aşımıyla birlikte mesajları konumsuz bırakacağı görüldü ve `P2pHub` buna göre düzeltildi (son iyi konum, konum ısıtma). D'ye SOS düğmesinin P2P yardım çağrısı da göndermesi önerildi ve D bunu ekledi. D'nin 4 sekmeli alt menüsünde C'nin ekranı "P2P Ağı" sekmesidir.
+* **B modülüyle entegrasyon (PR #6):** B'nin `RoomKitRepository` sınıfı `KitRepository` sözleşmesini uyguladı; SOS ana ekranındaki hazırlık puanı gerçek çanta verisinden gelir. B'nin SKT bildirimi (`kit_expiry_warnings`) ile C'nin yardım çağrısı bildirimi (`emergency_help`) ayrı kanallarda olduğu için birbirini etkilemez.
 
 ---
 
@@ -71,7 +78,9 @@
 | 03.12.2026 | *"Yardım çağrısı bildirimi ve mesaj günlüğü CRUD'unu ekle."* | `EmergencyNotifier`, `P2pHub`, `MessageLogRepository`, `FakeMessageLogRepository` | Emülatörde bildirim gelmediği fark edildi; nedeni (izinler önceden verildiği için bildirim izninin hiç istenmemesi) bulunup düzeltildi, uygulama kaldırılıp yeniden kurularak doğrulandı |
 | 03.12.2026 | *"Gerçek tıbbi kartı ve konumu mesaja bağla."* | `P2pHub.sendStatus` (gizlilik ve konum zaman aşımı kararlarıyla) | Emülatörde "Güvendeyim" mesajında tıbbi bilginin gitmediği doğrulandı |
 | 03.12.2026 | *"A'nın dalını incele, benim kodumla uyumlu mu?"*; ardından birleştirme çakışmalarının çözümü | Şema uyumsuzluğu tespiti (`handled` sütunu, UUID kimlik), çakışma çözümü, `RoomMessageLogRepository`, geçici iki sekmeli `MainActivity` | A'dan `handled` sütunu istendi ve eklendiği incelendi; PR #1 onaylandı. Birleştirmeden sonra emülatörde tıbbi kartın P2P mesajına geldiği ve günlüğün uygulama kapanıp açılınca korunduğu doğrulandı |
-| 03.12.2026 | *"P2P uygulama açılınca başlasın; test planı ve rapor taslağı hazırla."* | `SignalBridgeApp` değişikliği, bu doküman, `C_P2P_Test_Plani.md` | `[DOLDURULACAK]` |
+| 03.12.2026 | *"P2P uygulama açılınca başlasın; test planı ve rapor taslağı hazırla."* | `SignalBridgeApp` değişikliği, bu doküman, `C_P2P_Test_Plani.md` | Emülatörde sahte P2P ile Tıbbi Kart sekmesindeyken (P2P sekmesi hiç açılmadan) yardım çağrısı bildiriminin geldiği doğrulandı |
+| 07.12.2026 | *"B ve D'nin dallarını incele, benim kodumda değişmesi gereken yer var mı?"* | İnceleme: gerçek GPS + 3 sn zaman aşımı sorunu, SOS'un P2P'ye bağlı olmaması, B ve D arasındaki olası çakışmalar; `P2pHub` konum düzeltmesi | D'ye SOS → P2P önerisi, B'ye `KitScreen` bağlantısı iletildi (ikisi de uygulandı); PR #4 açıldı ve birleşti |
+| 10.12.2026 | *"Tüm projeyi kontrol et, benim güncellemem gereken bir şey var mı?"* | Tüm `main`'in uyumluluk kontrolü, `EmergencyMessageJsonTest`, `RoomMessageLogRepositoryTest`, bu raporun güncellenmesi | `testDebugUnitTest` ile 8/8 test geçti; `docs/Proje_Raporu` ortak rapor taslağı hazırlandı |
 
 **Kendi yaptıklarım:** Proje kurulumu, dosyaların projeye yerleştirilmesi, Gradle ve manifest düzenlemeleri, derleme ve emülatör testleri, hata ayıklama (bildirim izni sorunu, dosyaların yanlış klasöre düşmesi), Git ve GitHub işlemleri (depo, dallar, PR'lar, `.idea` klasörünün depodan çıkarılması), A'nın kodunun incelenmesi ve PR onayı.
 
@@ -87,4 +96,5 @@
    2. Durum yazısında "Bağlı cihaz: 1" gösterilir.
    3. Telefon 1'den **Yardım lazım** gönderilir → Telefon 2'de bildirim çıkar; bildirimde ad, kan grubu, alerji ve konum görünür.
    4. Telefon 2'de günlükteki kayıt "İlgilenildi" olarak işaretlenir.
-   5. Yedek: Canlı bağlantı kurulamazsa 30 saniyelik ekran kaydı gösterilir. `[DOLDURULACAK — kayıt alınacak]`
+   5. Telefon 1'de SOS sekmesinde **SOS BAŞLAT**'a basılır → fener Mors kodu yakar ve Telefon 2'ye yine yardım çağrısı bildirimi gelir (D ve C entegrasyonu).
+   6. Yedek: Canlı bağlantı kurulamazsa 30 saniyelik ekran kaydı gösterilir. `[DOLDURULACAK — kayıt alınacak]`
