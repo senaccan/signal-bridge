@@ -43,9 +43,10 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 
 /**
- * C'nin test ekranı: izin ister, P2P'yi başlatır, mesaj gönderir ve mesaj günlüğünü gösterir.
- * Günlükte CRUD: ekleme (gelen/giden mesaj), listeleme, güncelleme ("Yardım edildi"), silme.
- * Son uygulamada D'nin gezinme yapısındaki P2P sekmesi bunun yerini alacak.
+ * "P2P Ağı" sekmesi (C): P2P izinlerini ister, durumunu gösterir ("Bağlı cihaz: n"),
+ * "Yardım lazım" / "Güvendeyim" gönderir ve mesaj günlüğünü listeler.
+ * Günlükte CRUD: ekleme (gelen/giden mesaj), listeleme, güncelleme ("İlgilenildi"), silme.
+ * D'nin AppNavigation.kt dosyasındaki alt menüden açılır.
  */
 @Composable
 fun P2pDebugScreen(modifier: Modifier = Modifier) {
