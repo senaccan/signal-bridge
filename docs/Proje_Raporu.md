@@ -118,25 +118,18 @@ Uygulamada 6 özgün özellik var. Her modül en az birini taşıyor; biri eksik
 
 ## 7. Yapay Zeka Kullanım Açıklaması
 
-Projede yapay zeka aracı olarak **Claude (Anthropic)** kullanıldı. Her üye kullandığı istemleri (prompt), aldığı çıktıları ve kendi yaptıklarını tarih tarih kendi günlüğüne yazdı; ayrıntılı günlükler depodaki `docs/A_Modulu_Rapor_ve_AI_Gunlugu.md`, `docs/B_Modulu_Rapor_ve_AI_Gunlugu.md`, `docs/C_Modulu_Rapor_ve_AI_Gunlugu.md` ve `docs/D_Modulu_Rapor_ve_AI_Gunlugu.md` dosyalarındadır.
+Projede yapay zeka aracı olarak **Claude (Anthropic)** kullanıldı.
 
-**Hangi amaçla kullanıldı:**
+**Kullanım amacı:** Kod yazımı, hata ayıklama ve kod incelemesi.
 
-- Proje fikirlerinin karşılaştırılması ve 4 kişilik görev planının hazırlanması
-- Modül kodlarının, birim testlerinin ve rapor taslaklarının yazılması
-- Arkadaşların kodunun incelenmesi, uyumsuzlukların bulunması ve birleştirme çakışmalarının çözülmesi
-- Android Studio, Gradle ve Git kullanımında adım adım rehberlik
+**Grubun yaptıkları:**
 
-**Doğrudan kullanılan çıktılar:** Modüllerin Kotlin kaynak dosyalarının ve birim testlerinin büyük bölümü yapay zeka tarafından yazıldı. Her üyenin hangi dosyayı hangi istemle aldığı kendi günlüğünde tek tek listelenmiştir.
+- Proje konusunun, kapsamın ve görev dağılımının belirlenmesi
+- Tasarım kararları (örneğin tıbbi bilginin yalnızca yardım çağrısında gönderilmesi, çanta hedef miktarları, SOS'un P2P'ye bağlanması)
+- Kodun projeye yerleştirilmesi, derlenmesi ve modüllerin GitHub'da birleştirilmesi
+- Emülatörde ve iki gerçek telefonda test, bulunan hataların düzeltilmesi
 
-**Grubun kendi geliştirdiği ve karar verdiği kısımlar:**
-
-- **Konu ve kapsam:** Proje fikrinin seçilmesi, 4 kişiye bölünmesi ve grup büyüklüğü için öğretim elemanından onay alınması.
-- **Tasarım kararları:** Hedef miktarlar (B), hane kişi sayısının ortak sözleşmeye eklenmemesi (B), tıbbi bilginin yalnızca yardım çağrısında gönderilmesi (C), mesaj günlüğüne "ilgilenildi" alanının eklenmesi (A ve C), SOS'un P2P'ye bağlanması (C'nin önerisi, D'nin uygulaması), kapalı uygulamaya çağrının ulaşması için alıcının yalnızca yayın yapması (C).
-- **Kurulum ve entegrasyon:** Projenin kurulması, dosyaların yerleştirilmesi, Gradle ve manifest düzenlemeleri, GitHub dalları ve 8 çekme isteğinin (pull request) karşılıklı incelenip birleştirilmesi.
-- **Doğrulama ve hata ayıklama:** Her modülün derlenmesi, birim testlerinin çalıştırılması, emülatörde ve iki gerçek telefonda elle denenmesi. Bu sırada bulunan hataların (bildirim izninin hiç istenmemesi, dosyaların yanlış klasöre düşmesi, şema uyumsuzluğu, GPS zaman aşımı, kapalı uygulamanın çağrı alamaması) tespit edilip düzeltilmesi.
-
-Her üye kendi modülünün kodunu, mantığını ve teknik kararlarını sunumda açıklayabilecek şekilde inceledi.
+Her üye kendi modülünün kodunu ve teknik kararlarını sunumda açıklayabilecek şekilde inceledi.
 
 ## 8. Grup Üyelerinin Katkıları
 

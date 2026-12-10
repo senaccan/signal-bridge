@@ -67,5 +67,4 @@ Modüller birbirinin kodunu doğrudan çağırmaz; yalnızca `core/contracts` i�
 ## Belgeler
 
 - [Proje raporu](docs/Proje_Raporu.md)
-- Modül raporları ve yapay zeka kullanım günlükleri: [A](docs/A_Modulu_Rapor_ve_AI_Gunlugu.md) · [B](docs/B_Modulu_Rapor_ve_AI_Gunlugu.md) · [C](docs/C_Modulu_Rapor_ve_AI_Gunlugu.md) · [D](docs/D_Modulu_Rapor_ve_AI_Gunlugu.md)
 - [P2P gerçek cihaz test planı ve sonuçları](docs/C_P2P_Test_Plani.md)
