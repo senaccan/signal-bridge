@@ -37,6 +37,11 @@ interface PeerMessenger {
     fun broadcast(message: EmergencyMessage)
     /** Başka telefonlardan gelen mesajlar. */
     val incoming: Flow<EmergencyMessage>
+    /**
+     * true: uygulama ekranda, keşif sürekli açık. false: uygulama arka planda, yalnızca yayın (az pil).
+     * Sahte uygulamanın bunu kullanması gerekmez; varsayılan olarak hiçbir şey yapmaz.
+     */
+    fun setActiveMode(active: Boolean) = Unit
 }
 
 /** Gelen ve giden P2P mesajlarının günlüğü (C). getAll() en yeni kayıt başta olacak şekilde sıralar. */

@@ -1,7 +1,7 @@
 # SinyalKöprüsü — Kişi C Rapor Bölümleri ve Yapay Zeka Günlüğü
 
 > Bu doküman, rapor birleştirme ve 24 Aralık sunum savunması için **Kişi C (Sena Can — M0 Sözleşme Altyapısı + Şebekesiz P2P Ağı Modülü)** tarafından hazırlanmıştır.
-> **Durum: TASLAK.** A, B ve D modülleriyle entegrasyon tamamlandı (10.12.2026). Yalnızca gerçek cihaz test sonuçları `[DOLDURULACAK]` olarak işaretlidir.
+> **Durum:** A, B ve D modülleriyle entegrasyon tamamlandı; iki gerçek telefonla testler yapıldı (10.12.2026). Yalnızca yedek ekran kaydı `[DOLDURULACAK]` olarak işaretlidir.
 
 ---
 
@@ -32,6 +32,11 @@
   * Mesaj, A'nın tıbbi kartından ve D'nin konum sağlayıcısından otomatik oluşturulur.
   * Uygulama açıldığında P2P kendiliğinden başlar; kullanıcı hangi sekmede olursa olsun gelen yardım çağrıları alınır.
   * D'nin SOS düğmesine basıldığında da aynı yardım çağrısı (`P2pHub.sendStatus(NEED_HELP)`) yakındaki telefonlara gönderilir: tek tuşla fener + düdük + P2P yardım çağrısı.
+* **Özgün Özellik — Uygulama Kapalıyken Dinleme (`P2pListenService`, ön plan hizmeti):**
+  * Uygulama son uygulamalardan kaydırılıp kapatılsa ya da ekran kilitlense de telefon yakındaki yardım çağrılarını alır. Bildirim çubuğunda "SinyalKöprüsü ağı dinliyor" bildirimi görünür.
+  * Pil için iki kip vardır: Uygulama ekrandayken yayın + sürekli keşif; arka plandayken yalnızca yayın (keşif kapalı). Yardım çağrısı gönderen kişi uygulamayı zaten açtığı için keşfi o yapar ve "uyuyan" telefonu bulup bağlanır.
+  * Bağlantı kurulmadan gönderilen mesaj kaybolmaz: Son 10 dakikanın mesajları yeni bağlanan telefona iletilir; alıcı aynı mesajı kimliğinden tanıyıp ikinci kez bildirim göstermez.
+  * P2P sekmesindeki "Arka planda dinle" anahtarıyla kapatılabilir.
 * **Birim Testleri (`app/src/test/.../p2p/`):**
   * `EmergencyMessageJsonTest`: Mesajın JSON'a çevrilip geri okunduğunda bilgi kaybetmediği, Türkçe karakterlerin bozulmadığı, "Güvendeyim" mesajında tıbbi bilgi olmadığı ve bozuk JSON'un istisna fırlattığı doğrulanır.
   * `RoomMessageLogRepositoryTest`: Mesaj günlüğünün CRUD işlemleri, en yeni kaydın başta listelenmesi ve aynı mesajın iki kez kaydedilmemesi bellekte çalışan bir DAO ile doğrulanır.
@@ -42,7 +47,9 @@
 |---|---|
 | Strateji: `P2P_CLUSTER` | Afet anında herkes herkese bağlanabilmeli (çoktan çoğa); tek bir merkez telefona bağımlı olunmamalı |
 | Bağlantılar otomatik kabul ediliyor | Acil durumda kullanıcıdan "Bağlanılsın mı?" onayı beklemek zaman kaybettirir |
-| Yalnızca alfabetik olarak küçük adlı cihaz bağlantı isteği gönderiyor | İki telefon birbirini aynı anda bulup karşılıklı istek gönderirse istekler çakışır |
+| Bağlantı isteğini karşıyı keşfeden taraf gönderiyor; iki taraf da keşif yapıyorsa adı alfabetik olarak büyük olan 3 sn bekliyor | Arka plandaki telefon keşif yapmadığı için isteği öbür taraf göndermeli; iki telefon birbirini aynı anda bulursa da karşılıklı istekler çakışmamalı. (İlk sürümde yalnızca küçük adlı cihaz istek gönderiyordu; arka plan kipiyle bu kural bağlantıyı engelleyeceği için değiştirildi.) |
+| Arka planda yalnızca yayın, ekrandayken sürekli keşif | Pili asıl tüketen sürekli keşiftir; yayın ucuzdur. Afet anında pil hayati olduğu için alıcı telefon az pil harcar |
+| Ön plan hizmeti yalnızca uygulama ekrandayken başlatılıyor | Android 12 ve sonrası, arka plandan ön plan hizmeti başlatılmasına izin vermez |
 | Cihaz adına rastgele 4 hane ekleniyor | Aynı model iki telefonun adı çakışmasın |
 | Tıbbi bilgi yalnızca "Yardım lazım" mesajında gönderiliyor | Gizlilik: "Güvendeyim" diyen birinin sağlık bilgisini etrafa yaymanın gereği yok |
 | Konum için en fazla 3 saniye bekleniyor; gelmezse son 15 dakikadaki konum kullanılıyor | GPS geç yanıt verirse acil mesaj takılmasın. Konum isteği zaman aşımında iptal edilmiyor, geç gelirse bir sonraki mesaj için saklanıyor; hiç konum yoksa mesaj konumsuz gider |
@@ -53,10 +60,16 @@
 ### Bilinen Sınırlamalar
 
 * Mesajlar yalnızca doğrudan bağlı telefonlara gider; bir telefonun mesajı başka bir telefon üzerinden aktarılmaz (çok atlamalı ağ, mesh yok).
-* Uygulama tamamen kapatılırsa (son uygulamalardan kaydırılırsa) mesaj alınmaz; ön plan hizmeti (foreground service) eklenmedi.
+* Telefon yeniden başlatılınca uygulama bir kez açılana kadar arka planda dinleme başlamaz (Android 12+ kısıtlaması).
+* Xiaomi, Oppo, Huawei gibi üreticilerin pil tasarrufu ayarları hizmeti kapatabilir; bu telefonlarda uygulama için "Pil kısıtlaması yok" seçilmelidir.
 * P2P izinleri ilk kez P2P sekmesinden verilir; izin verildikten sonraki açılışlarda P2P kendiliğinden başlar.
-* Bağlı cihaz yokken gönderilen mesaj da günlüğe "Giden" olarak yazılır; günlük, mesajın karşı tarafa ulaşıp ulaşmadığını göstermez.
-* Gerçek cihaz testleri: `[DOLDURULACAK — C_P2P_Test_Plani.md sonuçları, ulaşılan mesafe]`
+* Bağlı cihaz yokken gönderilen mesaj da günlüğe "Giden" olarak yazılır; 10 dakika içinde bağlanan telefona iletilir, ama günlük mesajın karşı tarafa ulaşıp ulaşmadığını göstermez.
+
+### Gerçek Cihaz Test Sonuçları (10.12.2026)
+
+* İki gerçek telefonla `C_P2P_Test_Plani.md` uygulandı. Telefonlar: Samsung ve Poco.
+* T1–T11 ve SOS testi geçti. **T6:** Mobil veri kapalı ve Wi-Fi bir ağa bağlı değilken mesaj ulaştı; projenin "internetsiz iletişim" iddiası gerçek cihazda doğrulandı.
+* T9, kapalı uygulamanın mesaj alamadığını gösterdi; bunun üzerine arka planda dinleme eklendi ve Y1–Y6 testleri geçti (uygulama kapalı ve ekran kilitliyken yardım çağrısı ulaştı).
 
 ---
 
@@ -81,6 +94,8 @@
 | 03.12.2026 | *"P2P uygulama açılınca başlasın; test planı ve rapor taslağı hazırla."* | `SignalBridgeApp` değişikliği, bu doküman, `C_P2P_Test_Plani.md` | Emülatörde sahte P2P ile Tıbbi Kart sekmesindeyken (P2P sekmesi hiç açılmadan) yardım çağrısı bildiriminin geldiği doğrulandı |
 | 07.12.2026 | *"B ve D'nin dallarını incele, benim kodumda değişmesi gereken yer var mı?"* | İnceleme: gerçek GPS + 3 sn zaman aşımı sorunu, SOS'un P2P'ye bağlı olmaması, B ve D arasındaki olası çakışmalar; `P2pHub` konum düzeltmesi | D'ye SOS → P2P önerisi, B'ye `KitScreen` bağlantısı iletildi (ikisi de uygulandı); PR #4 açıldı ve birleşti |
 | 10.12.2026 | *"Tüm projeyi kontrol et, benim güncellemem gereken bir şey var mı?"* | Tüm `main`'in uyumluluk kontrolü, `EmergencyMessageJsonTest`, `RoomMessageLogRepositoryTest`, bu raporun güncellenmesi | `testDebugUnitTest` ile 8/8 test geçti; `docs/Proje_Raporu` ortak rapor taslağı hazırlandı |
+| 10.12.2026 | *"İki Android bulduk, ne yapmamız gerekiyor?"* | Gerçek cihaz test adımları, APK ile kurulum yolu | APK üretilip iki telefona kuruldu; T1–T11 ve SOS testleri uygulandı |
+| 10.12.2026 | *"Uygulama açık değilken diğer cihaz algılanmıyor, normal mi?"*; ardından *"Bu değişiklikleri yap."* | Ön plan hizmetinin artı ve eksileri (pil, kalıcı bildirim, Android 12+ ve üretici kısıtları); `P2pListenService`, `P2pSettings`, iki kipli `NearbyPeerMessenger`, mesaj tekrar gönderme ve tekrar eleme | Alıcının neden bulunabilmesi gerektiği ve göndericinin uygulamayı zaten açtığı ekip tarafından belirlendi; tasarım buna göre seçildi. Yeni APK iki telefona kuruldu, Y1–Y6 testleri geçti |
 
 **Kendi yaptıklarım:** Proje kurulumu, dosyaların projeye yerleştirilmesi, Gradle ve manifest düzenlemeleri, derleme ve emülatör testleri, hata ayıklama (bildirim izni sorunu, dosyaların yanlış klasöre düşmesi), Git ve GitHub işlemleri (depo, dallar, PR'lar, `.idea` klasörünün depodan çıkarılması), A'nın kodunun incelenmesi ve PR onayı.
 
@@ -97,4 +112,5 @@
    3. Telefon 1'den **Yardım lazım** gönderilir → Telefon 2'de bildirim çıkar; bildirimde ad, kan grubu, alerji ve konum görünür.
    4. Telefon 2'de günlükteki kayıt "İlgilenildi" olarak işaretlenir.
    5. Telefon 1'de SOS sekmesinde **SOS BAŞLAT**'a basılır → fener Mors kodu yakar ve Telefon 2'ye yine yardım çağrısı bildirimi gelir (D ve C entegrasyonu).
-   6. Yedek: Canlı bağlantı kurulamazsa 30 saniyelik ekran kaydı gösterilir. `[DOLDURULACAK — kayıt alınacak]`
+   6. Telefon 2'de uygulama kapatılıp ekran kilitlenir; Telefon 1'den yeniden **Yardım lazım** gönderilir → Telefon 2'nin kilit ekranına bildirim gelir (arka planda dinleme).
+   7. Yedek: Canlı bağlantı kurulamazsa 30 saniyelik ekran kaydı gösterilir. `[DOLDURULACAK — kayıt alınacak]`
