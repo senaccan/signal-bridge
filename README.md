@@ -66,5 +66,5 @@ Modüller birbirinin kodunu doğrudan çağırmaz; yalnızca `core/contracts` i�
 
 ## Belgeler
 
-- [Proje raporu](docs/Proje_Raporu.md)
+- [Proje raporu (PDF)](docs/SinyalKoprusu_Proje_Raporu.pdf)
 - [P2P gerçek cihaz test planı ve sonuçları](docs/C_P2P_Test_Plani.md)
